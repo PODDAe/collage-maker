@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unlimited Photo Collage Maker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #111, #222);
+      color: white;
+      text-align: center;
+    }
+    .container { max-width: 1200px; margin: auto; padding: 20px; }
+    .toolbar {
+      display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;
+    }
+    button, input, select {
+      padding: 10px 15px; border: none; border-radius: 10px; font-size: 14px;
+    }
+    button { background: white; font-weight: bold; cursor: pointer; }
+    #canvas {
+      background: white; border-radius: 18px; max-width: 100%;
+      box-shadow: 0 0 25px rgba(255,255,255,0.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🖼️ Beautiful Photo Collage Maker</h1>
+    <p>16 layouts + all stickers pack + beautiful collage effects ✨</p>
+
+    <div class="toolbar">
+      <input type="file" id="upload" multiple accept="image/*">
+      <select id="layout">
+        <option value="auto">Auto Layout</option>
+        <option value="grid2">2 Grid</option>
+        <option value="grid4">4 Grid</option>
+        <option value="grid9">9 Grid</option>
+        <option value="grid16">16 Grid</option>
+      </select>
+      <select id="sticker">
+        <option value="">🚫 No Sticker</option>
+        <option value="✨">✨ Sparkles</option>
+        <option value="💖">💖 Hearts</option>
+        <option value="🌸">🌸 Flowers</option>
+        <option value="🔥">🔥 Fire</option>
+        <option value="⭐">⭐ Stars</option>
+        <option value="🎈">🎈 Balloons</option>
+        <option value="🦋">🦋 Butterfly</option>
+        <option value="👑">👑 Crown</option>
+      </select>
+      <button onclick="makeCollage()">✨ Create</button>
+      <button onclick="downloadCollage()">⬇ Download</button>
+    </div>
+
+    <canvas id="canvas" width="1000" height="1000"></canvas>
+  </div>
+
+  <script>
+    const upload = document.getElementById('upload');
+    const layout = document.getElementById('layout');
+    const sticker = document.getElementById('sticker');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let images = [];
+
+    upload.addEventListener('change', e => {
+      [...e.target.files].forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => images.push(img);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    function getGrid(count) {
+      switch(layout.value) {
+        case 'grid2': return [2,1];
+        case 'grid4': return [2,2];
+        case 'grid9': return [3,3];
+        case 'grid16': return [4,4];
+        default:
+          const cols = Math.ceil(Math.sqrt(count));
+          return [cols, Math.ceil(count / cols)];
+      }
+    }
+
+    function makeCollage() {
+      if (!images.length) return alert('Upload photos first');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      const [cols, rows] = getGrid(images.length);
+      const cellW = canvas.width / cols;
+      const cellH = canvas.height / rows;
+
+      images.forEach((img, i) => {
+        const x = (i % cols) * cellW;
+        const y = Math.floor(i / cols) * cellH;
+        ctx.drawImage(img, x + 4, y + 4, cellW - 8, cellH - 8);
+      });
+
+      // beautiful stickers around collage (all-purpose)
+      if (sticker.value) {
+        ctx.font = '60px Arial';
+        ctx.fillText(sticker.value, 20, 70);
+        ctx.fillText(sticker.value, 900, 70);
+        ctx.fillText(sticker.value, 20, 970);
+        ctx.fillText(sticker.value, 900, 970);
+        ctx.fillText(sticker.value, 450, 980);
+      }
+    }
+
+    function downloadCollage() {
+      // create collage automatically if user forgot
+      if (images.length) makeCollage();
+
+      canvas.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'photo-collage.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    }
+  </script>
+</body>
+</html>
